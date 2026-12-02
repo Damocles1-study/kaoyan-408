@@ -1,0 +1,153 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>真题快刷｜术式408</title><link rel="stylesheet" href="assets/style.css?v=8"><link rel="stylesheet" href="assets/katex/katex.min.css"><script src="assets/app.js?v=8"></script>
+<style>
+.ks{max-width:860px;margin:0 auto}
+.ks p,.ks li{font:500 15.5px/1.8 var(--goth)}
+.ks h1{font:900 30px/1.3 var(--goth);margin:26px 0 6px}
+.ks-lead{margin:.3em 0}
+.ks-lead b{font-weight:800}
+.ks-how{border:1.5px solid var(--ink);padding:.5em .9em;margin:.8em 0;background:var(--panel)}
+.ks-how ol{margin:0;padding-left:1.3em}
+.ks-how li{font-size:14.5px}
+/* 控制条 */
+.ks-ctl{position:sticky;top:48px;z-index:9;background:var(--paper);border-bottom:2px solid var(--ink);padding:7px 0 6px;font:600 13px/1.4 var(--goth)}
+.ks-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ks-row+.ks-row{margin-top:6px}
+.chip{font:700 13px/1 var(--goth);border:1.6px solid var(--ink);background:transparent;color:var(--ink);padding:6px 9px;cursor:pointer;border-radius:0}
+.chip small{font-weight:500;opacity:.7;margin-left:3px}
+.chip.on{background:var(--inv-bg);color:var(--inv-fg)}
+.chip.tg.on::before{content:"✓ "}
+.ks-sel{font:700 13px/1 var(--goth);border:1.6px solid var(--ink);background:var(--paper);color:var(--ink);padding:5px 6px;border-radius:0}
+.ks-prog{margin-left:auto;font:700 12.5px/1.3 var(--goth);white-space:nowrap}
+.ks-prog i{font-style:normal;color:var(--green)}
+.ks-prog s{text-decoration:none;color:var(--red)}
+.ks-bar{height:4px;background:var(--hair);margin-top:6px;position:relative}
+.ks-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+/* 分组 */
+.ks-part{margin:2.2em 0 .6em;background:var(--inv-bg);color:var(--inv-fg);padding:10px 16px;scroll-margin-top:130px}
+.ks-part h2{font:900 clamp(21px,4vw,28px)/1.3 var(--disp);margin:0;color:inherit}
+.ks-part p{margin:.2em 0 0;color:inherit;opacity:.88;font-size:14px}
+.ks-ep{font:900 16px/1.4 var(--goth);margin:1.6em 0 .4em;padding-bottom:3px;border-bottom:1.5px solid var(--ink);display:flex;gap:.5em;align-items:baseline;flex-wrap:wrap}
+.ks-ep a{text-decoration:none;font:600 12px/1 var(--goth);opacity:.7}
+.ks-ep small{font:500 12px/1 var(--goth);opacity:.65}
+/* 题卡 */
+.ksq{border:1.6px solid var(--ink);background:var(--panel);margin:.8em 0;padding:.65em .9em .75em;scroll-margin-top:140px}
+.ksq.ok{border-left:7px solid var(--green)}
+.ksq.bad{border-left:7px solid var(--red)}
+.ksh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:700 12.5px/1.4 var(--goth);margin-bottom:.35em}
+.ksh .ksy{background:var(--inv-bg);color:var(--inv-fg);padding:1px 6px}
+.ksh .ty{border:1.3px solid var(--ink);padding:0 5px}
+.ksh .ty.s{border-style:dashed}
+.ksh .tg{opacity:.62;font-weight:500}
+.ksh .hist{margin-left:auto;font-weight:600;opacity:.75}
+.ksh .mk{border:0;background:none;font-size:17px;line-height:1;cursor:pointer;padding:0 2px;color:var(--muted)}
+.ksh .mk.on{color:var(--gold-ink)}
+.kss{font:500 16px/1.85 var(--goth)}
+.kss pre,.ksx pre{font:13.5px/1.6 var(--mono);background:var(--paper);border:1px solid var(--hair);padding:6px 9px;overflow-x:auto;white-space:pre;margin:.4em 0}
+.kss table,.ksx table{display:block;overflow-x:auto;border-collapse:collapse;margin:.4em 0;font-size:14px}
+.kss td,.kss th,.ksx td,.ksx th{border:1px solid var(--ink2);padding:2px 8px;white-space:nowrap}
+.kss img,.ksx img{max-width:100%;height:auto;display:block;margin:.4em 0;background:#fff}
+:root[data-mode="neg"] .kss img,:root[data-mode="neg"] .ksx img{filter:invert(1) hue-rotate(180deg)}
+.kss code,.ksx code{font:.92em var(--mono)}
+.kso{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:.55em}
+.kso.long{grid-template-columns:1fr}
+.ksb{display:flex;gap:8px;align-items:flex-start;text-align:left;font:500 15px/1.6 var(--goth);border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);padding:7px 10px;cursor:pointer;border-radius:0;min-height:40px}
+.ksb b{flex:none;font-weight:900}
+.ksb:hover{background:var(--hair)}
+.ksb.right{background:var(--green-soft);border-color:var(--green);color:var(--ink)}
+.ksb.right b{color:var(--green)}
+.ksb.wrong{background:var(--red-soft);border-color:var(--red)}
+.ksb.wrong b{color:var(--red)}
+.ksq.done .ksb{cursor:default}
+.ksq.done .ksb:not(.right):not(.wrong){opacity:.55}
+/* 解析 */
+.ksx{margin-top:.7em;border-top:1.5px dashed var(--ink);padding-top:.5em;font:500 15px/1.8 var(--goth)}
+.ksx .ans{font:900 15px/1.5 var(--goth)}
+.ksx .ans .you{font-weight:600;color:var(--red);margin-left:.6em}
+.ksx .ans .you.ok{color:var(--green)}
+.xr{display:grid;grid-template-columns:3.6em 1fr;gap:4px 8px;margin:.35em 0}
+.xr>i{font:900 12px/2 var(--goth);font-style:normal;text-align:center;align-self:start;border:1.3px solid var(--ink);padding:0 2px}
+.xr.x-take>i{background:var(--gold);border-color:var(--gold-ink);color:#0b0b0b}
+.xr.x-trap>i{border-color:var(--red);color:var(--red)}
+.xr.x-take>div{font-weight:700}
+.xr>div>p:first-child{margin-top:0}.xr>div>p:last-child{margin-bottom:0}
+.ksx details{margin:.3em 0;border-left:2px solid var(--hair);padding-left:8px}
+.ksx summary{cursor:pointer;font:700 13px/1.9 var(--goth);opacity:.8}
+.ksx .cards{display:flex;flex-wrap:wrap;gap:6px;margin:.4em 0}
+.cb{font:600 12.5px/1.3 var(--goth);border:1.3px solid var(--blue);color:var(--blue);background:var(--blue-soft);padding:4px 8px;cursor:pointer;border-radius:0;text-align:left}
+.cb.tpl{border-color:var(--ink);color:var(--ink);background:transparent}
+.ksx .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:.4em}
+.ksx .acts a,.ksx .acts button{font:700 12.5px/1 var(--goth);border:1.4px solid var(--ink);background:transparent;color:var(--ink);padding:6px 9px;cursor:pointer;text-decoration:none;border-radius:0}
+.kstn{font-size:13.5px;opacity:.8}
+/* 套卷里的行内标记 */
+.fast{font-weight:800;background:linear-gradient(transparent 55%,var(--gold) 55%)}
+.circ{border:1.5px solid var(--red);border-radius:50% 45% 52% 48%/48% 55% 45% 52%;padding:0 4px}
+.wavy{text-decoration:underline wavy var(--red);text-underline-offset:4px}
+.kq-a{display:block}.kq-a+.kq-a{margin-top:4px}
+.rq{background:linear-gradient(transparent 55%,var(--gold) 55%);margin-right:4px}
+.ra::before{content:"→ ";opacity:.6}
+.kpb{font:inherit;color:var(--blue);background:none;border:0;border-bottom:1.5px dotted var(--blue);padding:0 1px;cursor:help;text-align:left}
+/* 弹窗 */
+.md{position:fixed;inset:0;z-index:50;background:#0008;display:none;align-items:flex-start;justify-content:center;padding:60px 12px 20px;overflow-y:auto}
+.md.on{display:flex}
+.md-in{background:var(--panel);color:var(--ink);border:2px solid var(--ink);max-width:640px;width:100%;padding:12px 16px 14px;font:500 15px/1.8 var(--goth);position:relative}
+.md-in h3{font:900 17px/1.4 var(--goth);margin:0 30px .4em 0}
+.md-in .x{position:absolute;right:8px;top:6px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--ink)}
+.md-in ul,.md-in ol{padding-left:1.3em;margin:.3em 0}
+.mnl{margin-top:.5em;border-top:1px dotted var(--ink2);padding-top:.35em;font-weight:700}
+.mnl::before{content:"口诀　";font:900 12px/1 var(--goth);opacity:.7}
+/* 要背的知识点 */
+.kb{margin-top:3em}
+.kb-head{background:var(--inv-bg);color:var(--inv-fg);padding:12px 16px;scroll-margin-top:130px}
+.kb-head h2{font:900 clamp(22px,4vw,30px)/1.3 var(--disp);margin:0;color:inherit}
+.kb-head p{color:inherit;opacity:.9;margin:.3em 0 0;font-size:14px}
+.kb-subj{font:900 20px/1.4 var(--disp);margin:1.6em 0 .2em;border-bottom:3px double var(--ink)}
+.kb-ep{border-left:3px solid var(--ink);padding:0 0 .2em 13px;margin:1.1em 0}
+.kb-ep h3{font:900 16px/1.4 var(--goth);margin:0 0 .3em}
+.kb-ep ul{margin:0;padding-left:1.15em}
+.kb-ep li{border-bottom:1px dotted var(--hair);padding:.15em 0}
+.kb-ep li a.from{font:600 11.5px/1 var(--goth);text-decoration:none;opacity:.6;margin-left:.4em;white-space:nowrap}
+body.kbt .kb-ep li .tv{filter:blur(6px);cursor:pointer}
+body.kbt .kb-ep li .tv.show{filter:none}
+.kb-cards{margin-top:.4em}
+.kb-cards details{border:1px solid var(--hair);background:var(--panel);margin:.3em 0;padding:0 10px}
+.kb-cards summary{cursor:pointer;font:700 14px/2.1 var(--goth)}
+.kb-cards summary small{font-weight:500;opacity:.6;margin-left:.4em}
+.kb-cards .kc{font:500 14.5px/1.8 var(--goth);padding-bottom:.5em}
+.kb-cards .kc ul,.kb-cards .kc ol{padding-left:1.2em;margin:.2em 0}
+.ksx .m,.kb .m,#mdb .m{display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle}
+.empty{border:1.5px dashed var(--ink);padding:1em;text-align:center;margin:1em 0}
+
+@media (max-width:600px){
+  .ks-ctl{position:static}
+  .ksq,.ks-part,.kb-head{scroll-margin-top:60px}
+  .kso{grid-template-columns:1fr}
+  .ks-prog{margin-left:0;width:100%}
+  .chip{padding:6px 7px}
+  .xr{grid-template-columns:1fr}.xr>i{justify-self:start;padding:0 6px}
+}
+</style></head><body data-ep=""><div class="bar"><a class="logo" href="index.html" aria-label="术式408"><img src="assets/ink/hero.webp" alt=""><b>408</b></a><span class="now"></span><span class="sp"></span><a href="真题套卷.html">真题套卷</a><a href="一条线.html">一条线</a><a href="术式录.html">术式录</a><button id="neg" title="切换黑白反转">反转</button></div>
+<main class="wrap"><div class="ks">
+<h1>真题快刷</h1>
+<p class="ks-lead">2009–2026 真题里<b>看一眼就能判、背过就能选、一两步口算就出</b>的选择题，共 <b>438</b> 道（纯记忆 335 · 口算 103）。按科目和讲义的话排好，点选项立刻判对错、出解析；页面最下面是<b>按话汇总的要背知识点</b>。</p>
+<div class="ks-how"><ol>
+<li>每题 30 秒内拍板。拿不准就选一个，看解析里的<b>「带走」</b>那一行——那就是要背的那句话。</li>
+<li>第一遍全刷；之后只开 <b>「做错过的」</b> 重刷，直到它清零。错题和标记 ★ 只存在这台设备的浏览器里。</li>
+<li>时间实在紧：开 <b>「背题模式」</b>，答案和解析直接摊开，从上往下扫读，一道 10 秒。</li>
+<li>选题来自套卷分档：「必」档且限时 ≤ 1.5 分钟的全收，再从「常」档里挑出概念判断和一步口算的题。2024–2026 若想留到最后一周整卷模考，点掉「含 2024–2026」。</li>
+</ol></div>
+<div class="ks-ctl" id="ctl">
+  <div class="ks-row" id="rs"></div>
+  <div class="ks-row" id="rt"></div>
+  <div class="ks-bar"><i id="pb"></i></div>
+</div>
+<div id="list"></div>
+<section class="kb" id="kb">
+  <div class="kb-head"><h2>要背的知识点</h2><p>上面选的题里每一句「带走」，加上它们要用到的知识点卡，按科目、按讲义的话排。跟着上面的科目筛选走。<button class="chip" id="kbt" style="margin-left:6px;color:inherit;border-color:currentColor">遮住自测</button></p></div>
+  <div id="kbody"></div>
+</section>
+</div></main>
+<div class="md" id="md"><div class="md-in"><button class="x" id="mdx" aria-label="关闭">×</button><div id="mdb"></div></div></div>
+<script src="assets/katex/katex.min.js"></script>
+<script src="assets/kuaishua/data.js?v=baa58a31"></script>
+<script src="assets/kuaishua/ks.js?v=baa58a31"></script>
+</body></html>

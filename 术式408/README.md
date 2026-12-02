@@ -83,3 +83,11 @@
   - 自编题（每套 2–3 道，按 2024–2026 新考点：DDR/MT/s、伙伴系统、内存映射、TLB 组相联、位图大小、802.11 NAV 等）的题面、选项、答案写在 `_build/rich/NNNN.txt`，题号旁标「自编」。
   - 综合题按「思路 → 考场卷面（⛳）→ 批注」三层写在 `_build/rich/NNNN.txt`；选择题的解析沿用题库，秒杀与知识点写在 `_build/kpq/NNNN.txt`。
 - **复算**：`_build/mock/chk/NNNN.py`（每道计算题、自编题和综合题的数值逐一断言）、`chk/common3.c` `listrot.c` `width.c`（三道算法题代码与暴力 / 模拟随机对拍 20–30 万组）。改了题先跑它们。
+
+## 真题快刷（2026-12-02）
+
+`真题快刷.html`：2009–2026 真题里「纯记忆判断 / 一两步口算」的选择题 438 道（记忆 335 · 口算 103），按科目和讲义的话排；点选项即判、出解析（秒解 · 坑 · 带走 · 知识点卡 · 题眼 · 原书解析 · 去讲解），页面最下面按话汇总「带走」和知识点卡。筛选：科目 / 记忆或口算 / 没做过、做错过、★ / 背题模式 / 含 2024–2026 / 乱序；记录存本机 `sx_ks_v1`。
+
+- 选题：`tier/YYYY.txt` 里「必」档且限时 ≤ 1.5 分钟、或「常」档且 ≤ 1 分钟的自动入池，手工增删和改类型写 `_build/kuaishua/list.txt`。
+- 内容全部复用套卷数据（`yYYYY.js`、`rich/rYYYY.js` 的文字题面、`kpq/qYYYY.js`、`rich/kp.js` 和各年 rich 文件里的本年卡），不另写解析；题库或 🧩 知识点改了，重跑即可。
+- `python3 _build/kuaishua_build.py` → `真题快刷.html`、`assets/kuaishua/data.js`、`assets/kuaishua/ks.js`。页面壳 `_build/kuaishua/page.html`，逻辑源 `_build/kuaishua/ks.js`，别手改生成物。首页入口写在 `_build/pages.py`（题数是写死的，选题变了顺手改）。
