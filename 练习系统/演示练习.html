@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>指针和页框 · 408 演示练习</title>
+<link rel="stylesheet" href="style.css">
+<style>
+nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 10px}
+nav a{color:var(--accent);font-size:.9rem;text-decoration:none;padding:5px 14px;border-radius:9px;border:1px solid var(--line)}
+nav a[aria-current]{color:var(--card);background:var(--accent);border-color:var(--accent)}
+a{color:var(--accent)}
+.result{scroll-margin-top:96px}
+#root .tbtn:disabled{cursor:default;opacity:.62}
+.opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:620px){.wrap{padding:16px 12px}.toolbar{position:static}.result{scroll-margin-top:14px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <a class="back" href="../index.html">← 408 复盘中心</a>
+  <header>
+    <h1>指针和页框</h1>
+    <p class="sub">三道原创练习。选择题点选即判，最后一题自己画队列再对照。演示记录只留在当前标签页。</p>
+  </header>
+  <nav aria-label="练习与复盘">
+    <a data-view="all" href="?view=all">做一组</a>
+    <a data-view="wrong" href="?view=wrong">错题本</a>
+    <a data-view="stats" href="?view=stats">复盘统计</a>
+  </nav>
+  <div id="root"></div>
+  <footer>想动手验算？打开 <a href="../模拟器_循环队列.html">循环队列</a> 或 <a href="../模拟器_页面置换.html">页面置换</a>，用相同的参数走一遍。</footer>
+</main>
+<script>
+window.SUBJ_META = {
+  key: 'demo408', demo: true, subject: '模拟器演示', chapters: [{id:1, ready:true}],
+  checkTitle: '动手核对', attrTags: ['指针含义记反', '漏看边界', '置换顺序混淆', '数错一步']
+};
+window.SUBJ_DATA = [
+  {
+    id:'Q1', type:'choice', kp:['循环队列'], ch:1,
+    stem:'六格队列起初为空，两个指针都在 0。front 指向第一个元素，rear 指向下一个空位。若始终空出一格，连续入队六次，最后一次会怎样？',
+    opts:['放入第六个元素，rear 回到 0','拒绝入队，rear 停在 5','覆盖第一个元素','自动移走最早入队的元素'],
+    ans:'B', book:'从空队列开始，前五次成功。第六次入队前，(5 + 1) % 6 = 0，正好等于 front。',
+    claude:'在<a href="../模拟器_循环队列.html">循环队列</a>里点「一键填满」，再试「入队」。改用 size 计数器，比较两次容量。'
+  },
+  {
+    id:'Q2', type:'choice', kp:['页面置换'], ch:1,
+    stem:'三个页框最初都空着。依次访问 4、8、2、4、7，按 FIFO 处理。最后一次要换出哪一页？',
+    opts:['第 4 页','第 8 页','第 2 页','不必换页'], ans:'A',
+    book:'4 最早装入。第四次访问命中 4，FIFO 不会改变装入顺序。访问 7 时换出 4。',
+    claude:'在<a href="../模拟器_页面置换.html">页面置换</a>中输入 4,8,2,4,7，选择 3 个页框。试着切换到 LRU，此时最后换出 8。'
+  },
+  {
+    id:'Q3', type:'subjective', kp:['指针回绕'], ch:1,
+    stem:'六格循环队列空出一格。初始 front 和 rear 都为 0，先入队五个，再出队两个，最后入队一个。画出此时的下标和元素，求队长。',
+    hints:['front 指队首，rear 指下一个空位。只在出队时移动 front。','下标为 5 的位置写入元素后，rear 需要对 6 取模。'],
+    book:'front = 2，rear = 0。下标 2、3、4、5 有值，队长 (0 − 2 + 6) % 6 = 4。',
+    claude:'在<a href="../模拟器_循环队列.html">循环队列</a>中保持默认设置。点「一键填满」，点两次「出队」，再点一次「入队」，核对操作历史。'
+  }
+];
+</script>
+<script src="engine.js?v=practice2"></script>
+<script>
+const requested=new URLSearchParams(location.search).get('view');
+const view=['wrong','stats'].includes(requested)?requested:'all';
+document.querySelector('nav [data-view="'+view+'"]').setAttribute('aria-current','page');
+if(view==='stats') SubjApp.renderStats('#root');
+else SubjApp.mount({
+  scope:{type:view}, scopeLabel:view==='wrong'?'错题重刷':'指针和页框',
+  groupBySec:false,
+  emptyText:'暂时没有待重做的题。先去 <a href="?view=all">做一组</a>，答错的题会出现在这里。'
+});
+</script>
+</body>
+</html>
