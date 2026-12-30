@@ -1,59 +1,15 @@
-# 408 复盘中心 · 上传 GitHub 说明
+# 维护说明
 
-> 本文件夹已是 **git 仓库** + 纯静态 HTML 网站（index.html 入口，无任何构建步骤）。
-> 推上 GitHub 开 Pages 后，手机/iPad/任何浏览器输入网址即可使用。
-> `gh` CLI 已安装好（2026-07-19），流程比英语那份说明更省事。
+本站从主分支根目录发布到 [GitHub Pages](https://damocles1-study.github.io/kaoyan-408/)。HTML、CSS 和 JavaScript 直接由静态服务器提供。已有仓库无需重复创建。
 
-## ⚠️ 公开 or 私有？
+## 先在本机核对
 
-- **本文件夹（408 复盘中心）**：目前只有概念卡库、模拟器、算法模板——**全部是原创内容，不含真题原文**，Public 没有版权问题。
-  但注意：**将来生成错题页后会包含真题题面**，届时建议转私有，或错题页单独放私有仓库。
-- **英语阅读复盘**：页面含真题全文+翻译，**建议 Private**（学生包有 Pro，私有仓库也能开 Pages）。
+在仓库根目录运行 `python3 -m http.server 8000 --bind 127.0.0.1`，访问 <http://127.0.0.1:8000/>。涉及跨页练习时，使用独立的浏览器资料或无痕窗口，避免改动日常记录。
 
-## 一次性流程（共两步，第一步必须你本人做）
+- 检查模拟器、演示练习、年份封存和相对链接。改动共享脚本后同时检查手机窄屏。
+- 在线版保留教材和本机笔记的出处文字，去掉指向站外文件夹的链接。直接打开本机文件仍可使用原目录。
+- 公开维护以程序和原创演示为限。不要推送个人备份、错题报告、书籍、扫描件、题库或未获授权的资料。仓库原有学习资料的权利归各自权利人，不能从仓库公开访问推定可以再分发。
 
-### 第 1 步：登录（只需一次）
+## 发布前后
 
-终端里运行：
-
-```bash
-gh auth login
-```
-
-选 `GitHub.com` → `HTTPS` → `Login with a web browser`，按提示在浏览器里输入一次性代码完成授权。
-
-### 第 2 步：告诉 Claude「已登录」
-
-剩下的 Claude 全部代劳（也可自己跑）：
-
-```bash
-# 408 复盘中心（Public）
-cd "/Users/zyx/Downloads/新威考研-资料/11408相关/408/复盘中心"
-gh repo create kaoyan-408 --public --source=. --push
-gh api repos/{owner}/kaoyan-408/pages -X POST -f "source[branch]=main" -f "source[path]=/"
-
-# 英语阅读复盘（Private，需 Pro 才能开 Pages——学生包有）
-cd "/Users/zyx/Downloads/新威考研-资料/11408相关/英语一/阅读复盘"
-gh repo create kaoyan-english --private --source=. --push
-gh api repos/{owner}/kaoyan-english/pages -X POST -f "source[branch]=main" -f "source[path]=/"
-```
-
-上线地址（1–2 分钟生效）：
-
-- `https://<用户名>.github.io/kaoyan-408/`
-- `https://<用户名>.github.io/kaoyan-english/`（私有仓库的 Pages 链接默认带随机前缀，以 Settings→Pages 显示为准）
-
-## 以后每次更新
-
-Claude 每生成新页面都会本地 commit；要同步到网上只需：
-
-```bash
-git push
-```
-
-（或让 Claude 顺手推。一两分钟后网页自动更新。）
-
-## 小知识
-
-- 中文文件名在网址里会显示成 `%E5%8D%A1...` 的编码形式——**不影响使用**，浏览器地址栏通常还会显示回中文。
-- 每个 html 自包含（样式脚本全在文件内），单发某一页给研友也能用。
+用 `git status --short` 和 `git diff --cached` 核实待提交的文件、图片与说明。同步主分支后，检查 GitHub Pages 的构建状态，并在新窗口重新打开对应页面。浏览器里保存的练习记录不会随代码提交搬家。
