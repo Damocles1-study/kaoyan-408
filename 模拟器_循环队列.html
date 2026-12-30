@@ -52,8 +52,17 @@
   .btn.rd{border-color:var(--red);color:var(--red)}
   .btn.rd:hover{background:var(--red-soft)}
 
-  .stage{display:grid;grid-template-columns:340px 1fr;gap:26px;align-items:start}
-  @media (max-width:760px){.stage{grid-template-columns:1fr}}
+  .stage{display:grid;grid-template-columns:340px minmax(0,1fr);gap:26px;align-items:start}
+  .stage>*{min-width:0}
+  .stage code,.note code,.calc{overflow-wrap:anywhere}
+  .ctrl select{max-width:100%}
+  .table-scroll{overflow-x:auto}
+  @media (max-width:760px){
+    .stage{grid-template-columns:minmax(0,1fr)}
+    .stage>div:first-child{width:min(100%,360px);margin:auto}
+    .wrap{padding:18px 12px}
+    section.card{padding:16px}
+  }
   svg{width:100%;height:auto;overflow:visible}
   .slotc{fill:var(--bg);stroke:var(--line);stroke-width:2}
   .slotc.filled{fill:var(--accent-soft);stroke:var(--accent)}
@@ -95,15 +104,15 @@
   <section class="card">
     <h2>① 先定约定，再动手</h2>
     <div class="ctrl">
-      <label>数组格数 M</label>
+      <label for="M">数组格数 M</label>
       <select id="M"><option>5</option><option selected>6</option><option>7</option><option>8</option><option>10</option></select>
-      <label>指针约定</label>
+      <label for="conv">指针约定</label>
       <select id="conv">
-        <option value="1">front→队首元素，rear→队尾<b>后一位</b>（王道默认，最常考）</option>
-        <option value="2">front→队首<b>前一位</b>，rear→队尾元素</option>
-        <option value="3">front→队首元素，rear→队尾元素（差一格陷阱）</option>
+        <option value="1">front→队首，rear→队尾后一位</option>
+        <option value="2">front→队首前一位，rear→队尾</option>
+        <option value="3">front→队首，rear→队尾</option>
       </select>
-      <label>判满法</label>
+      <label for="strat">判满法</label>
       <select id="strat">
         <option value="sac">牺牲一个单元</option>
         <option value="size">加 size 计数器</option>
@@ -115,12 +124,12 @@
       <button class="btn primary" id="enq">➕ 入队</button>
       <button class="btn rd" id="deq">➖ 出队</button>
       <button class="btn" id="fill">一键填满</button>
-      <button class="btn" id="wrap">走一圈（入5出5）</button>
+      <button class="btn" id="wrap">进出 5 次</button>
     </div>
 
     <div class="stage">
       <div>
-        <svg id="ring" viewBox="0 0 340 340"></svg>
+        <svg id="ring" viewBox="-22 0 384 340" role="img" aria-label="循环队列中的元素和指针"></svg>
         <div class="hist" id="hist"></div>
       </div>
       <div>
@@ -132,7 +141,7 @@
           <h3>判空 / 判满（按当前约定与策略）</h3>
           <div class="calc" id="cond"></div>
         </div>
-        <div class="msg" id="msg">选好约定后点「入队」开始。</div>
+        <div class="msg" id="msg" role="status">选好约定后点「入队」开始。</div>
         <div class="panel" style="margin-top:12px">
           <h3>本约定下的入队 / 出队写法</h3>
           <pre class="code" id="code"></pre>
@@ -143,12 +152,13 @@
 
   <section class="card">
     <h2>② 三种判满法对照</h2>
-    <table class="kv">
+    <p class="note">下表以约定 1、2 为例。约定 3 把 rear 放在最后一个元素上，因此用 <code>(rear+1)%M</code> 替换表里的 rear。</p>
+    <div class="table-scroll"><table class="kv">
       <tr><th>方法</th><th>判空</th><th>判满</th><th>最多存</th><th>代价</th></tr>
       <tr><td><b>牺牲一个单元</b><br>（最常考）</td><td><code>front==rear</code></td><td><code>(rear+1)%M==front</code></td><td><b>M−1</b></td><td>浪费一格</td></tr>
       <tr><td><b>size 计数器</b></td><td><code>size==0</code></td><td><code>size==M</code></td><td><b>M</b></td><td>多一个变量</td></tr>
       <tr><td><b>tag 标记</b></td><td><code>front==rear &amp;&amp; tag==0</code></td><td><code>front==rear &amp;&amp; tag==1</code></td><td><b>M</b></td><td>每次操作要维护 tag</td></tr>
-    </table>
+    </table></div>
     <div class="note">
       <b>tag 法的记忆点</b>：<code>front==rear</code> 时看<b>最后一次操作是谁</b>——<b>入队</b>造成的相等则<b>满</b>（tag=1），<b>出队</b>造成的相等则<b>空</b>（tag=0）。<br>
       <b>为什么要牺牲一格</b>：不加任何辅助信息时，「空」和「满」都长成 <code>front==rear</code>，无法区分。切到「牺牲一个单元」再点「一键填满」，能看到留出的那一格。
@@ -157,16 +167,16 @@
 
   <section class="card">
     <h2>③ 考场三步 + 真题落点</h2>
-    <table class="kv">
+    <div class="table-scroll"><table class="kv">
       <tr><th>步骤</th><th>动作</th></tr>
       <tr><td>① 定语义</td><td>读题：front/rear 各指哪？<b>三种约定的长度公式不一样</b>（约定 3 要 +1）</td></tr>
       <tr><td>② 数格数</td><td><code>A[0..n]</code> 是 <b>n+1</b> 格，<code>A[MaxSize]</code> 是 MaxSize 格 —— 模数 M 就是格数</td></tr>
-      <tr><td>③ 套公式</td><td>长度 <code>(rear−front+M)%M</code>（约定 3 为 <code>(rear−front+1+M)%M</code>）</td></tr>
-    </table>
+      <tr><td>③ 套公式</td><td>指针差 <code>(rear−front+M)%M</code>（约定 3 为 <code>(rear−front+1+M)%M</code>）。若允许存满 M 个，差为 0 时结合 size 或 tag 判断实际长度</td></tr>
+    </table></div>
     <div class="note">
       <b>2011</b>：要求第一个元素落在 A[0] → 问初值。<b>凡问初值就倒推</b>：入队后 rear 要指 0，故初值 n−1。<br>
       <b>2014</b>：两端都能入队出队，判空判满公式不变（相等即空 + 留一格即满）。<br>
-      <b>3.2-6</b>：A[21]、front=8、rear=3 → (3−8+21)%21 = <b>16</b>。可在上面把 M 调到对应格数手动验证。<br>
+      <b>3.2-6</b>：A[21]、front=8、rear=3 → (3−8+21)%21 = <b>16</b>。也可以换成小数组，观察指针越过数组末尾时的变化。<br>
       配套复习：<a href="练习系统/套路库.html#C_T3-5" style="color:var(--accent)">套路卡 T3-5 循环队列三式</a> ·
       <a href="练习系统/第3章.html" style="color:var(--accent)">第 3 章练习（101 题）</a>
     </div>
@@ -239,38 +249,44 @@ function draw(msg){
   // 状态面板
   $('#state').innerHTML=
      'M（格数）= <b>'+M+'</b>　front = <b>'+f+'</b>　rear = <b>'+r+'</b>'+(strat==='size'?'　size = <b>'+size+'</b>':'')+(strat==='tag'?'　tag = <b>'+tag+'</b>':'')+'<br>'
-    +'长度公式：'+L.expr+'<br>'
+    +'指针差：'+L.expr+'<br>'
     +'　= ('+r+' − '+f+(conv==='3'?' + 1':'')+' + '+M+') % '+M+' = <b>'+L.val+'</b>'
     +(L.val===size?' <span class="chip on">✔ 与实际元素数一致</span>'
-                  :' <span class="chip full">✘ 公式算出 '+L.val+'，实际有 '+size+' 个！</span>');
+                  :' <span class="chip full">满队时取模回到 0，由 '+strat+' 确认长度为 '+size+'</span>');
 
   // 判空判满
   let c='';
+  // rear 指向队尾元素且 front 就是队首时，先移到队尾的后一格再比较。
+  const offset=conv==='3'?1:0;
+  const after=(r+offset)%M, next=(after+1)%M;
+  const equal=after===f;
+  const comparison=offset?after+'=='+f:f+'=='+r;
+  const eqExpr=offset?'(rear+1)%M==front':'front==rear';
   if(strat==='sac'){
-    const empty=(f===r&&conv!=='3'), full=((r+1)%M===f&&conv!=='3');
-    c+='空：<code>front==rear</code> → '+f+'=='+r+' <span class="chip '+(empty?'on':'off')+'">'+(empty?'队空':'非空')+'</span><br>';
-    c+='满：<code>(rear+1)%M==front</code> → '+((r+1)%M)+'=='+f+' <span class="chip '+(full?'full':'off')+'">'+(full?'队满':'未满')+'</span>';
-    if(conv==='3')c+='<br><span style="color:var(--red)">⚠️ 约定 3（rear 指队尾元素）下，<b>front==rear 表示只有 1 个元素</b>，不是空 —— 这套判据失效，必须改用 size 或 tag。</span>';
+    const full=next===f;
+    c+='空：<code>'+eqExpr+'</code> → '+comparison+' <span class="chip '+(equal?'on':'off')+'">'+(equal?'队空':'非空')+'</span><br>';
+    c+='满：<code>(rear+'+(offset+1)+')%M==front</code> → '+next+'=='+f+' <span class="chip '+(full?'full':'off')+'">'+(full?'队满':'未满')+'</span>';
   }else if(strat==='size'){
     c+='空：<code>size==0</code> → '+size+'==0 <span class="chip '+(size===0?'on':'off')+'">'+(size===0?'队空':'非空')+'</span><br>';
     c+='满：<code>size==M</code> → '+size+'=='+M+' <span class="chip '+(size===M?'full':'off')+'">'+(size===M?'队满':'未满')+'</span>';
   }else{
-    const eq=(f===r);
-    c+='<code>front==rear</code> → '+f+'=='+r+' 　'+(eq?'<b>成立</b>，看 tag：':'不成立 → 既不空也不满');
-    if(eq)c+='tag='+tag+' → <span class="chip '+(tag?'full':'on')+'">'+(tag?'队满（最后一次是入队）':'队空（最后一次是出队）')+'</span>';
+    c+='<code>'+eqExpr+'</code> → '+comparison+' 　'+(equal?'<b>成立</b>，看 tag：':'不成立 → 既不空也不满');
+    if(equal)c+='tag='+tag+' → <span class="chip '+(tag?'full':'on')+'">'+(tag?'队满（tag 为 1）':'队空（tag 为 0）')+'</span>';
   }
+  if(offset)c+='<br>两指针都指元素时，<b>front==rear 表示只有一个元素</b>。';
   $('#cond').innerHTML=c;
 
   $('#msg').innerHTML=msg;
   $('#hist').textContent=hist.length?'操作历史：'+hist.join(' → '):'';
 
-  // 代码
-  const codes={
-    '1':'// front 指队首元素，rear 指队尾后一位\n入队: Q.data[Q.rear] = x;  Q.rear = (Q.rear+1)%M;\n出队: x = Q.data[Q.front]; Q.front = (Q.front+1)%M;\n长度: (Q.rear - Q.front + M) % M',
-    '2':'// front 指队首前一位，rear 指队尾元素\n入队: Q.rear = (Q.rear+1)%M;  Q.data[Q.rear] = x;\n出队: Q.front = (Q.front+1)%M; x = Q.data[Q.front];\n长度: (Q.rear - Q.front + M) % M',
-    '3':'// front、rear 都指元素本身（差一格陷阱）\n入队: Q.rear = (Q.rear+1)%M;  Q.data[Q.rear] = x;\n出队: x = Q.data[Q.front]; Q.front = (Q.front+1)%M;\n长度: (Q.rear - Q.front + 1 + M) % M   // 注意 +1\n// 判空判满必须靠 size 或 tag'
-  };
-  $('#code').textContent=codes[conv];
+  // 只展示选定策略所需的变量。已判满时不能再次入队，已判空时不能出队。
+  const inStep=conv==='1'?'Q.data[Q.rear] = x;  Q.rear = (Q.rear+1)%M;':'Q.rear = (Q.rear+1)%M;  Q.data[Q.rear] = x;';
+  const outStep=conv==='2'?'Q.front = (Q.front+1)%M; x = Q.data[Q.front];':'x = Q.data[Q.front]; Q.front = (Q.front+1)%M;';
+  const inUpdate=strat==='tag'?' Q.tag = 1;':(strat==='size'?' ++Q.size;':'');
+  const outUpdate=strat==='tag'?' Q.tag = 0;':(strat==='size'?' --Q.size;':'');
+  const delta='(Q.rear - Q.front '+(offset?'+ 1 ':'')+'+ M) % M';
+  const length=strat==='size'?'Q.size':(strat==='tag'?'d = '+delta+'; (d == 0 && Q.tag) ? M : d':delta);
+  $('#code').textContent='入队前判满，出队前判空\n入队: '+inStep+inUpdate+'\n出队: '+outStep+outUpdate+'\n长度: '+length;
 }
 
 $('#M').onchange=e=>{M=+e.target.value;window.QDATA={};reset();};
@@ -283,8 +299,13 @@ $('#fill').onclick=()=>{let n=0;while(size<cap()){enq();n++;}
   draw('已连续入队至队满（共 '+n+' 个）。'+(strat==='sac'
     ?'看环上：<b>还留着一个空格</b>——这就是「牺牲一个单元」，代价是最多只能存 M−1='+(M-1)+' 个。'
     :'本策略能把 M='+M+' 格<b>全部用满</b>。'));};
-$('#wrap').onclick=()=>{for(let i=0;i<5;i++)enq();for(let i=0;i<5;i++)deq();
-  draw('入 5 次、出 5 次后：<b>元素个数回到 0，但 front 和 rear 已经绕着环走了 5 格</b>（现在都在 '+frontIdx()+'）。这就是「循环」的含义——指针只往前走、遇界回绕，从不搬移元素。');};
+$('#wrap').onclick=()=>{
+  const before=size;
+  for(let i=0;i<5;i++){
+    if(size===cap()){deq();enq();}else{enq();deq();}
+  }
+  draw('入队、出队各 5 次。队里仍有 <b>'+before+'</b> 个元素，front = '+frontIdx()+'，rear = '+rearIdx()+'。'+(before===cap()?'原来队满，每次先出再入。':'每次先入再出。'));
+};
 
 window.QDATA={};
 reset();

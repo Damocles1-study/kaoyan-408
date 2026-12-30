@@ -187,8 +187,8 @@ table.tbl{border-collapse:collapse;width:100%;font-size:.84rem}
 table.tbl th,table.tbl td{border:1px solid var(--line);padding:6px 8px;text-align:center}
 table.tbl th{background:var(--accent-soft);color:var(--accent);font-weight:600}
 table.tbl td.l{text-align:left}
-.trend{display:flex;gap:4px;align-items:flex-end;height:90px;margin-top:8px}
-.trend .b{flex:1;min-width:8px;background:var(--accent-soft);border-radius:4px 4px 0 0;position:relative}
+.trend{display:flex;gap:4px;align-items:flex-end;height:90px;margin-top:28px}
+.trend .b{flex:1;height:100%;max-width:72px;min-width:8px;background:var(--accent-soft);border-radius:4px 4px 0 0;position:relative}
 .trend .b i{position:absolute;bottom:0;left:0;right:0;background:var(--accent);border-radius:4px 4px 0 0}
 .trend .b span{position:absolute;top:-16px;left:0;right:0;text-align:center;font-size:.66rem;color:var(--muted)}
 textarea.export{width:100%;height:220px;font-family:var(--mono);font-size:.76rem;border:1px solid var(--line);
@@ -274,3 +274,14 @@ details.chlog>div{margin-top:8px;font-size:.82rem;line-height:1.85;overflow-wrap
    （表格无辜：那张排序趟数表本来就是 .qtab，早已是 overflow-x 容器。）
    修法同 CLAUDE.md 记录的既有结论：给长串加 overflow-wrap:anywhere。 */
 .verdict,.wrap>footer{overflow-wrap:anywhere;word-break:break-word}
+
+/* 留出固定工具条的高度，结算后能直接看到结果标题。 */
+#resultSlot{scroll-margin-top:92px}
+.opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tbtn:disabled{opacity:.62;cursor:default}
+@media(max-width:620px){#resultSlot{scroll-margin-top:180px}}
+@media(max-width:560px){
+  .trend{gap:2px}
+  .trend .b{min-width:0}
+  .trend .b:nth-last-child(n+9) span{display:none}
+}

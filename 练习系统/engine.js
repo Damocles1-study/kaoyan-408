@@ -16,6 +16,8 @@ const KEY  = META.key || 'ds';
 /* 各科页面同放一个目录，靠文件名前缀分家：数构无前缀，组原＝「组原_」，OS/网络同理。
    引擎里生成的跨页链接（错题本/我的统计）都要带上它，否则组原会跳回数构的页面。 */
 const PFX  = META.pagePrefix || '';
+const wrongURL=META.demo?'?view=wrong':PFX+'错题本.html';
+const statsURL=META.demo?'?view=stats':PFX+'我的统计.html';
 const LS_A=KEY+'_attempts_v1', LS_W=KEY+'_wrong_v1', LS_CV=KEY+'_codeveil_v1', LS_AT=KEY+'_attr_v1';
 const $=(s,r)=>(r||document).querySelector(s);
 const byId=id=>DATA.find(q=>q.id===id);
@@ -25,8 +27,10 @@ const byId=id=>DATA.find(q=>q.id===id);
 const ATTR_TAGS=META.attrTags||['概念记混','性质公式用错','边界特例漏','数据结构选错','指针代码写错','复杂度算错','读题看图错'];
 const ATTR_PAL=['#b04a3a','#a5732a','#3e7a4e','#3d6a8a','#6d5a8e','#8b5e34','#8a8578','#4a6b6b'];
 
-function load(k,def){try{return JSON.parse(localStorage.getItem(k))??def;}catch(e){return def;}}
-function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+// 演示页只用当前标签页的 sessionStorage，日常练习沿用原来的科目键。
+function storage(){return META.demo ? sessionStorage : localStorage;}
+function load(k,def){try{return JSON.parse(storage().getItem(k))??def;}catch(e){return def;}}
+function save(k,v){try{storage().setItem(k,JSON.stringify(v));}catch(e){}}
 function attempts(){return load(LS_A,[]);}
 function wrongBook(){return load(LS_W,{});}
 
@@ -97,12 +101,13 @@ function qHtml(q,idx){
   if(q.type==='choice'){
     h+='<div class="opts">';
     ['A','B','C','D','E'].forEach((k,i)=>{if(q.opts[i]!==undefined)
-      h+='<div class="opt" data-k="'+k+'"><span class="k">'+k+'</span><span>'+q.opts[i]+'</span></div>';});
+      h+='<div class="opt" role="button" tabindex="0" data-k="'+k+'"><span class="k">'+k+'</span><span>'+q.opts[i]+'</span></div>';});
     h+='</div>';
   }
   /* 大题四层渐进提示（借鉴数学错题页）：题干 → 提示①方向 → 提示②关键步骤 → 完整解答（看核对）。
      只对写了 hints 的主观题渲染；先逼自己想，卡住了一层层点开。 */
-  if(q.type==='subjective' && q.hints && q.hints.length){
+  // 计算机网络的综合题沿用 apply / comp，和其他三科的 subjective 共用自评。
+  if(q.type!=='choice' && q.hints && q.hints.length){
     h+='<div class="hints">';
     q.hints.forEach((ht,i)=>{
       const lab=i===0?'提示① 方向':(i===1?'提示② 关键步骤':'提示'+(i+1));
@@ -114,7 +119,7 @@ function qHtml(q,idx){
   }
   h+='<button class="reveal">看核对 ▾</button>';
   h+='<div class="ans"><div class="tracks">';
-  h+='<div class="track book"><h4>📕 王道书答案</h4>'+(q.type==='choice'?'<div class="final">'+q.ans+'</div>':'')+'<div>'+q.book+'</div>'
+  h+='<div class="track book"><h4>'+(META.demo?'参考答案':'📕 王道书答案')+'</h4>'+(q.type==='choice'?'<div class="final">'+q.ans+'</div>':'')+'<div>'+q.book+'</div>'
     +(q.figA?'<figure class="qfig"><a href="'+q.figA+'" target="_blank" rel="noopener" title="点击看大图（新标签页打开原图）"><img src="'+q.figA+'" alt="答案图" loading="lazy"></a>'
       +(q.figAcap?'<figcaption>'+q.figAcap+'</figcaption>':'')+'</figure>':'')+'</div>';
   /* 右栏标题各科不同：数构=跑 C 程序对拍，组原=Python 复算位模式/周期数，OS=穷举交错序列，网络=复算子网与窗口 */
@@ -126,16 +131,16 @@ function qHtml(q,idx){
       +'<div class="codewrap'+(veilOn()?' veiled':'')+'"><pre class="code">'+escCode(q.code)+'</pre>'
       +'<button class="codepeek">'+(META.codePeekLabel||'✍️ 建议先自己默写 —— 点这里显示参考代码')+'</button></div></div>';
   const vc=q.verdict==='warn'?'warn':'ok';
-  const vt=q.verdict==='warn'?'⚠️ 存疑 · 见右栏，最终由你裁决':'✅ 两方一致'+(q.type==='choice'?'（书答 '+q.ans+'）':'');
+  const vt=META.demo?'原创练习 · 可在模拟器中复核':q.verdict==='warn'?'⚠️ 存疑 · 见右栏，最终由你裁决':'✅ 两方一致'+(q.type==='choice'?'（书答 '+q.ans+'）':'');
   h+='<div class="verdict '+vc+'">'+vt+'</div>';
-  if(q.type==='subjective')
+  if(q.type!=='choice')
     h+='<div class="selfmark"><span class="lab">对照后自评：</span><button class="gok" data-m="ok">✔ 我答对了</button><button class="gbad" data-m="bad">✘ 我答错了</button></div>';
   /* 错因归因：对照答案后勾「错在哪」，进统计页的分布条。 */
   {const sel=attrBook()[q.id]||[];
    h+='<div class="attrrow"><span class="lab">🏷 对照后，这题错在哪？（可多选，进统计）</span>';
    ATTR_TAGS.forEach(t=>{h+='<button class="attrtag'+(sel.indexOf(t)>=0?' on':'')+'" data-t="'+t+'">'+t+'</button>';});
    h+='</div>';}
-  h+='<div class="askrow">🙋 不懂？告诉我：<code>'+q.id+' …</code></div>';
+  if(!META.demo)h+='<div class="askrow">🙋 不懂？告诉我：<code>'+q.id+' …</code></div>';
   h+='</div></div>';
   return h;
 }
@@ -195,6 +200,7 @@ function mount(cfg){
     root.innerHTML=mathup(h);
     wire();
     applyMode();
+    if(!state.items.length)$('#btnSettle').disabled=true;
   }
 
   function applyMode(){
@@ -225,9 +231,13 @@ function mount(cfg){
 
     root.querySelectorAll('.q').forEach(qd=>{
       const id=qd.dataset.id, q=byId(id);
+      // 键盘和指针共用判分路径。
+      qd.querySelectorAll('.opt').forEach(o=>o.onkeydown=e=>{
+        if(e.key==='Enter'||e.key===' '){e.preventDefault();o.click();}
+      });
       // 选项点击
       qd.querySelectorAll('.opt').forEach(o=>o.onclick=()=>{
-        if(state.submitted)return;
+        if(state.submitted||state.answers[id]?.pick===o.dataset.k)return;
         if(state.mode==='exam'){
           qd.querySelectorAll('.opt').forEach(x=>x.classList.remove('picked'));
           o.classList.add('picked');
@@ -259,38 +269,46 @@ function mount(cfg){
       rv.onclick=()=>{const a=$('.ans',qd);const op=a.classList.toggle('open');rv.textContent=op?'收起核对 ▴':'看核对 ▾';};
       // 主观自评
       qd.querySelectorAll('.selfmark button').forEach(b=>b.onclick=()=>{
+        if(state.answers[id]?.self===b.dataset.m)return;
         qd.querySelectorAll('.selfmark button').forEach(x=>x.classList.remove('on'));
         b.classList.add('on');
         const ok=b.dataset.m==='ok';
         state.answers[id]={self:b.dataset.m,correct:ok};
         if(ok)resolveWrong(id); else addWrong(id);
         markCard(qd,ok);
+        if(state.submitted){
+          $('.needself',qd)?.remove();
+          updateResult();
+        }
       });
     });
   }
   function markCard(qd,ok){qd.classList.remove('done-ok','done-bad');qd.classList.add(ok?'done-ok':'done-bad');}
 
   function settle(){
-    // 揭示所有答案
+    // 一组只入账一次。两处提交按钮都指向这里。
+    if(state.submitted || !state.items.length)return;
     state.submitted=true;
-    let correct=0, graded=0, subjPending=0, wrongIds=[], kpMiss={};
+    state.attemptId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+    state.attemptTime=Date.now();
+    root.querySelectorAll('#btnSettle,#btnSettle2').forEach(b=>{b.disabled=true;b.textContent='已结算';});
     state.items.forEach(q=>{
       const qd=document.getElementById('Q_'+q.id);
       const a=state.answers[q.id];
       if(q.type==='choice'){
-        graded++; // 选择题全部计入（未作答按错）
         qd.querySelectorAll('.opt').forEach(o=>{
-          o.classList.remove('correct','wrong','picked');o.classList.add('disabled');
+          o.classList.remove('correct','wrong','picked');o.classList.add('disabled');o.setAttribute('aria-disabled','true');o.tabIndex=-1;
           if(o.dataset.k===q.ans)o.classList.add('correct');
         });
         if(a&&a.pick){
           const ok=a.pick===q.ans;
           if(!ok){qd.querySelector('.opt[data-k="'+a.pick+'"]').classList.add('wrong');}
           a.correct=ok;
-          if(ok){correct++;resolveWrong(q.id);}else{wrongIds.push(q.id);addWrong(q.id);}
+          // 练习模式在选中时已记账。只有闭卷是到此刻才判分。
+          if(state.mode==='exam'){if(ok)resolveWrong(q.id);else addWrong(q.id);}
           markCard(qd,ok);
         }else{ // 未作答按错记
-          wrongIds.push(q.id);addWrong(q.id);markCard(qd,false);
+          addWrong(q.id);markCard(qd,false);
         }
         // 展开核对
         $('.reveal',qd).style.display='';$('.ans',qd).classList.add('open');
@@ -298,22 +316,41 @@ function mount(cfg){
       }else{ // 主观：仅自评过才计入分母
         $('.reveal',qd).style.display='';$('.ans',qd).classList.add('open');
         $('.reveal',qd).textContent='收起核对 ▴';
-        if(a&&a.correct!=null){graded++;if(a.correct)correct++;else wrongIds.push(q.id);}
-        else{subjPending++;
+        if(!a||a.correct==null){
           if(!$('.needself',qd)){const t=document.createElement('div');t.className='needself hint';t.style.marginTop='6px';t.textContent='↑ 请点上方「我答对了/答错了」计入统计（含主观题）';$('.selfmark',qd).appendChild(t);}
         }
       }
     });
-    wrongIds.forEach(id=>{const q=byId(id);const k=(q.kp&&q.kp[0])||'未分类';kpMiss[k]=(kpMiss[k]||0)+1;});
-    const total=state.items.length;
-    const acc=graded?Math.round(correct/graded*100):0;
-    // 记录一次完整刷
-    const rec={ts:Date.now(),scope:cfg.scopeLabel||'练习',mode:state.mode==='exam'?'闭卷':'开卷',
-      total,graded,correct,acc,wrongIds,kp:kpMiss,subjPending};
-    const arr=attempts();arr.push(rec);save(LS_A,arr);
-    renderResult(rec);
+    updateResult(true);
     applyMode();
     $('#resultSlot').scrollIntoView({behavior:'smooth',block:'start'});
+  }
+
+  // 自评可能晚于交卷。只替换本次记录，不触碰其他标签页或导入的旧记录。
+  function updateResult(first=false){
+    let correct=0, graded=0, subjPending=0;
+    const wrongIds=[], kp={};
+    for(const q of state.items){
+      const answer=state.answers[q.id];
+      if(q.type!=='choice' && answer?.correct==null){subjPending++;continue;}
+      graded++;
+      if(answer?.correct){correct++;continue;}
+      wrongIds.push(q.id);
+      const label=q.kp?.[0]||'未分类';
+      kp[label]=(kp[label]||0)+1;
+    }
+    const rec={id:state.attemptId,ts:state.attemptTime,scope:cfg.scopeLabel||'练习',
+      mode:state.mode==='exam'?'闭卷':'开卷',total:state.items.length,graded,correct,
+      acc:graded?Math.round(correct/graded*100):0,wrongIds,kp,subjPending};
+    const arr=attempts();
+    if(first)arr.push(rec);
+    else{
+      const i=arr.findIndex(row=>row.id===rec.id);
+      if(i<0){renderResult(rec);return;}
+      arr[i]=rec;
+    }
+    save(LS_A,arr);
+    renderResult(rec);
   }
 
   function renderResult(rec){
@@ -321,23 +358,23 @@ function mount(cfg){
     let h='<div class="result"><h3>📊 '+rec.scope+' · 第 '+nth+' 次结算（'+rec.mode+'）</h3>';
     h+='<div class="rstats">'
       +'<div class="rstat"><div class="v">'+rec.acc+'%</div><div class="k">正确率</div></div>'
-      +'<div class="rstat"><div class="v">'+rec.correct+'/'+(rec.graded||rec.total)+'</div><div class="k">答对/已判分</div></div>'
+      +'<div class="rstat"><div class="v">'+rec.correct+'/'+rec.graded+'</div><div class="k">答对/已判分</div></div>'
       +'<div class="rstat"><div class="v">'+rec.wrongIds.length+'</div><div class="k">错题（已入错题本）</div></div>'
       +'<div class="rstat"><div class="v">'+nth+'</div><div class="k">本组累计刷</div></div>'
       +'</div>';
-    if(rec.subjPending)h+='<div class="verdict warn" style="margin:0 0 10px">还有 '+rec.subjPending+' 道主观题未自评——上方点「我答对了/答错了」后正确率才完整。</div>';
+    if(rec.subjPending)h+='<div class="verdict warn" style="margin:0 0 10px">还有 '+rec.subjPending+' 道主观题未自评。在对应题下点「我答对了/答错了」后正确率才完整。</div>';
     const kps=Object.entries(rec.kp).sort((a,b)=>b[1]-a[1]);
     if(kps.length){
       const mx=kps[0][1];
       h+='<div style="font-size:.86rem;color:var(--muted);margin:4px 0 8px">错误集中的知识点：</div><div class="kpbars">';
       kps.forEach(([k,v])=>{h+='<div class="kpbar"><span class="lab">'+k+'</span><span class="bar"><i style="width:'+(v/mx*100)+'%"></i></span><span>'+v+'</span></div>';});
       h+='</div>';
-      h+='<div style="font-size:.84rem;margin-top:12px">👉 去 <a href="'+PFX+'错题本.html" style="color:var(--accent)">错题本</a> 专练这些错题，或点错题本里「导出报告」发我，让我按你的薄弱点补讲解与技巧。</div>';
-    }else{
+      h+='<div style="font-size:.84rem;margin-top:12px">👉 去 <a href="'+wrongURL+'" style="color:var(--accent)">错题本</a> 重做未掌握的题。'+(META.demo?'':'还可以导出报告，复查薄弱点。')+'</div>';
+    }else if(!rec.subjPending){
       h+='<div style="font-size:.9rem;color:var(--green)">🎉 全对！这组没有留下错题。</div>';
     }
     h+='<div style="margin-top:14px"><button class="tbtn" id="btnRedo">↻ 再刷一遍这组</button> '
-      +'<a class="tbtn" href="'+PFX+'我的统计.html" style="text-decoration:none">📈 看我的统计</a></div>';
+      +'<a class="tbtn" href="'+statsURL+'" style="text-decoration:none">📈 看我的统计</a></div>';
     h+='</div>';
     $('#resultSlot').innerHTML=h;
     $('#btnRedo').onclick=()=>{state.answers={};state.submitted=false;buildItems();render();window.scrollTo({top:0,behavior:'smooth'});};
@@ -415,6 +452,8 @@ function renderStats(sel){
   if(scopeKeys.length)scopeKeys.forEach(s=>{const list=byScope[s];const last=list[list.length-1].acc;const best=Math.max(...list.map(x=>x.acc));h+='<tr><td class="l">'+s+'</td><td>'+list.length+'</td><td>'+last+'%</td><td>'+best+'%</td></tr>';});
   else h+='<tr><td colspan="4" class="l" style="color:var(--muted)">暂无</td></tr>';
   h+='</table></div>';
+
+  if(META.demo){root.innerHTML=h;return;}
 
   // 数据管理
   h+='<div class="card"><h2>数据管理（跨设备靠导出/导入）</h2>'

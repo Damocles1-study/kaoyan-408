@@ -12,14 +12,15 @@
   .yrgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;margin-top:14px}
   .yr{border:1px solid var(--line);border-radius:8px;padding:10px 12px;cursor:pointer;
       background:var(--bg);transition:.12s;user-select:none}
+  .yr{font-family:inherit;color:inherit;text-align:left}
   .yr:hover{border-color:#3d6a8a}
   .yr .y{font-size:1.15rem;font-weight:700;letter-spacing:.5px}
   .yr .n{font-size:.76rem;color:var(--dim);margin-top:3px}
-  .yr.sealed{background:#3a2420;border-color:#b04a3a}
-  .yr.sealed .y{color:#e08b7a}
-  .yr.sealed .n::after{content:' · 🔒 已封存';color:#e08b7a}
-  .yr.done{border-style:dashed;opacity:.72}
-  .yr.done .n::before{content:'⚠️ 做过 ';color:#a5732a}
+  .yr.sealed{background:var(--red-soft);border-color:var(--red)}
+  .yr.sealed .y,.yr.sealed .n{color:var(--red)}
+  .yr.sealed .n::after{content:' · 🔒 已封存';color:var(--red)}
+  .tabwrap{overflow:auto}
+  footer{overflow-wrap:anywhere}
   .sumbar{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:16px;
           padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:8px;font-size:.88rem}
   .sumbar b{font-size:1.1rem}
@@ -38,20 +39,15 @@
   <a class="back" href="网络_index.html">网络</a>
   <header>
     <h1>🔒 真题年份封存</h1>
-    <div class="sub">四科共享一份设置 · 被封存年份的题从<b>所有</b>入口（章节页 / 真题场 / 错题本 / 随机抽题）自动隐藏</div>
+    <div class="sub">四科共享一份设置 · 仅影响练习系统内的章节页、真题场、错题本和随机抽题</div>
   </header>
 
   <div class="why">
-    <b>为什么需要这个：</b>2009–2025 十七年真题<b>已经全部拆散按章排进四科题库</b>了。
-    也就是说——<b>你按章刷题，就等于在基础阶段把所有真题都做完了</b>，
-    到冲刺期想做整卷模考时，17 套卷子全是见过的，模考就失去意义。<br>
-    每年真题约 <b>47 道</b>（数构 13 + 组原 13 + OS 12 + 网络 9），正好是一整张 408 卷。
-    <b>现在封存 2–3 年，就是给自己留 2–3 套干净的模考卷。</b><br>
-    建议封存 <b>2022、2024</b>（风格最接近当下，且都不是你已大量接触的年份）；
-    2025 年因解析 PDF 不可靠、答案已由本站独立复算，留着当最后一套压轴也可以。
+    <b>给整卷模考留几套没做过的题。</b>一套卷分散在四科的不同章节里。选中某个年份后，四科的章节练习、真题场和错题重刷都会跳过这一年。<br>
+    想先试一试，可以点「一键封存推荐年份」，再到下方核对四科各少了几题。此处的设置不会影响「术式408」里的整卷和快刷。
   </div>
 
-  <div class="sumbar" id="sumbar">载入中…</div>
+  <div class="sumbar" id="sumbar" role="status">载入中…</div>
 
   <div class="acts">
     <button class="tbtn primary" id="rec">🔒 一键封存推荐年份（2022 · 2024）</button>
@@ -59,7 +55,7 @@
   </div>
 
   <div class="card" style="margin-top:18px">
-    <h2>点击年份切换封存状态</h2>
+    <h2>点选要留下的年份，再点一次取消</h2>
     <div class="yrgrid" id="grid"></div>
   </div>
 
@@ -70,45 +66,17 @@
 
   <footer>
     封存状态存在浏览器 localStorage（键 <code>kaoyan408_sealed_years_v1</code>），四科共享、换页不丢。<br>
-    ⚠️ 封存<b>不会</b>删除任何题目，随时可解封。已经做过的年份封存了也救不回——所以要趁早封。
+    封存保留原题和做题记录，随时可以解封。建议从同一网址使用，直接打开本地文件时，浏览器可能隔离各页的设置。
   </footer>
 </div>
 
-<script src="data_ds.js"></script>
-<script src="engine.js"></script>
+<script src="year-counts.js"></script>
+<script>window.SUBJ_META={key:'seal'};window.SUBJ_DATA=[];</script>
+<script src="engine.js?v=practice2"></script>
 <script>
-/* 四科题库分别载入统计：本页要看全量，所以直接 fetch 四个 data 文件里的 exam 字段。
-   engine.js 只挂了数构（data_ds.js），另外三科用轻量正则扫，避免同时载入 9MB。 */
-const SUBJ=[['data_ds.js','数构'],['data_co.js','组原'],['data_os.js','OS'],['data_net.js','网络']];
+// 按科目保留汇总数。访问本页无需再加载四科题库或读取个人错题。
 const REC=[2022,2024];
-let YEARDATA={}; // {year:{数构:n,...}}
-let DONE={};     // {year:做过的题数}
-
-/* 已做过的年份：扫四科的 attempts 记录不够细（只存 wrongIds），改用错题本 + 已答记录粗判。
-   这里用各科 <key>_attempts_v1 里出现过的 scope 名做提示，做不到逐题精确，只作预警。 */
-function loadDone(){
-  ['ds','co','os','net'].forEach(k=>{
-    try{
-      const w=JSON.parse(localStorage.getItem(k+'_wrong_v1')||'{}');
-      Object.keys(w).forEach(qid=>{ DONE[qid]=true; });
-    }catch(e){}
-  });
-}
-
-async function scan(){
-  loadDone();
-  for(const [f,name] of SUBJ){
-    let txt='';
-    try{ txt=await (await fetch(f)).text(); }catch(e){ continue; }
-    const re=/exam\s*:\s*(\d{4})/g; let m;
-    while((m=re.exec(txt))){
-      const y=+m[1];
-      YEARDATA[y]=YEARDATA[y]||{};
-      YEARDATA[y][name]=(YEARDATA[y][name]||0)+1;
-    }
-  }
-  render();
-}
+const YEARDATA=window.YEAR_COUNTS||{};
 
 function totalOf(y){return Object.values(YEARDATA[y]||{}).reduce((a,b)=>a+b,0);}
 
@@ -117,14 +85,17 @@ function render(){
   const years=Object.keys(YEARDATA).map(Number).sort();
   const g=document.getElementById('grid'); g.innerHTML='';
   years.forEach(y=>{
-    const d=document.createElement('div');
+    const d=document.createElement('button');
+    d.setAttribute('aria-pressed',String(sealed.includes(y)));
+    d.dataset.year=y;
     d.className='yr'+(sealed.includes(y)?' sealed':'');
-    d.innerHTML='<div class="y">'+y+'</div><div class="n">'+totalOf(y)+' 题</div>';
+    d.innerHTML='<span class="y" style="display:block">'+y+'</span><span class="n" style="display:block">'+totalOf(y)+' 题</span>';
     d.onclick=()=>{
       const s=SubjApp.sealedYears();
       const i=s.indexOf(y);
       if(i>=0)s.splice(i,1); else s.push(y);
       SubjApp.setSealedYears(s); render();
+      g.querySelector('[data-year="'+y+'"]').focus({preventScroll:true});
     };
     g.appendChild(d);
   });
@@ -134,9 +105,9 @@ function render(){
   const all=years.reduce((a,y)=>a+totalOf(y),0);
   document.getElementById('sumbar').innerHTML=
      '真题总量 <b>'+all+'</b> 道 / '+years.length+' 年'
-    +' &nbsp;·&nbsp; 已封存 <b style="color:#e08b7a">'+nSealed+'</b> 年（<b style="color:#e08b7a">'+hidden+'</b> 道隐藏）'
-    +' &nbsp;·&nbsp; 可刷 <b style="color:#7ab87a">'+(all-hidden)+'</b> 道'
-    +(nSealed?'':' &nbsp;·&nbsp; <span style="color:#a5732a">⚠️ 当前没有封存任何年份，冲刺期将无干净卷可用</span>');
+    +' &nbsp;·&nbsp; 已封存 <b style="color:var(--red)">'+nSealed+'</b> 年（<b style="color:var(--red)">'+hidden+'</b> 道隐藏）'
+    +' &nbsp;·&nbsp; 可刷 <b style="color:var(--green)">'+(all-hidden)+'</b> 道'
+    +(nSealed?'':' &nbsp;·&nbsp; <span style="color:var(--amber)">⚠️ 当前没有封存任何年份，冲刺期将无干净卷可用</span>');
 
   // 分科表
   const t=document.getElementById('yv');
@@ -146,7 +117,7 @@ function render(){
     h+='<tr><td class="l"><b>'+y+'</b></td>'
       +['数构','组原','OS','网络'].map(k=>'<td>'+(d[k]||0)+'</td>').join('')
       +'<td><b>'+totalOf(y)+'</b></td>'
-      +'<td>'+(sealed.includes(y)?'<span style="color:#e08b7a">🔒 封存</span>':'可刷')+'</td></tr>';
+      +'<td>'+(sealed.includes(y)?'<span style="color:var(--red)">🔒 封存</span>':'可刷')+'</td></tr>';
   });
   t.innerHTML=h;
 }
@@ -161,7 +132,11 @@ document.getElementById('clr').onclick=()=>{
   if(!confirm('确定全部解封？封存的年份会重新出现在各章节页和真题场里。')) return;
   SubjApp.setSealedYears([]); render();
 };
-scan();
+if(Object.keys(YEARDATA).length)render();
+else{
+  document.getElementById('sumbar').textContent='未能载入年份统计，请刷新或核对 year-counts.js。';
+  document.querySelectorAll('.acts button').forEach(b=>b.disabled=true);
+}
 </script>
 </body>
 </html>
